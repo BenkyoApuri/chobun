@@ -273,7 +273,7 @@ const ET_ASOF='';
 </script>
 <script>
 {
-const VER='2026-12-10a（試作版10：英単語アプリの語に📱の印）';
+const VER='2026-12-10b（［読み始める］を押してからタイマー開始）';
 const KEY='kyotsu_read_v2';
 const STG=[0,180,450,1200,2500,4500,7000,10000];
 const STN=['箱（まだ起動していない）','起動！','走れるようになった','アームを装備','飛べるようになった','スキャナー搭載','大型農業メカ','マスターユニット'];
@@ -485,11 +485,16 @@ function mountInk(el){
 function inkClick(t){const k=t.dataset.ik;if(k==='on')INK.on=!INK.on;if(k==='c'){INK.col=t.dataset.c;INK.er=false}if(k==='er')INK.er=!INK.er;if(k==='fg')INK.finger=!INK.finger;if(k==='clr'){if(S.prog)S.prog.ink=[]}S.inkSet={on:INK.on,col:INK.col,finger:INK.finger};save();
   document.querySelectorAll('.inkbar').forEach(b=>b.outerHTML=inkBar());document.querySelectorAll('.pw[data-ink]').forEach(x=>x._draw&&x._draw())}
 function readS(){
-  const p=S.prog,e=EP(p.ep);if(!p.readStart){p.readStart=Date.now();save()}
+  const p=S.prog,e=EP(p.ep);
   const n=epWords(e),tg=tgtSec(n);
-  render(top(`② 第${e.no}章を読む`)+`<div class="wrap"><div class="timer"><span>約 ${n} 語　<b>目標 ${fmt(tg)}</b></span><span id="tm">0:00</span></div><div class="tbar"><i id="tb"></i></div><div class="scene">${scene(e.no)}</div><div class="lead"><b>${esc(e.jt)}</b><br>${esc(e.lead)}</div>${speedInfo(n)}${skCard(e)}<p class="mute">📱＝英単語アプリに出てくる語（灰色＝これから習う語、緑＝単語アプリで覚えた語）。</p><p class="mute">分からない語は押すと意味と発音が出ます（押した語は後でクイズに出ます）。でも、まずは押さずに推測しながら最後まで読んでみよう。</p><p class="instr">${esc(e.intro)}</p>${inkBar()}<div class="pw" data-ink="1">${passHTML(e)}</div><button class="btn" data-a="rdone">読み終わった → 問題へ</button><div style="height:140px"></div></div>`);
+  clearInterval(tick);
+  if(!p.readStart){
+    return render(top(`② 第${e.no}章を読む`)+`<div class="wrap"><div class="scene">${scene(e.no)}</div><div class="lead"><b>${esc(e.jt)}</b><br>${esc(e.lead)}</div>${skCard(e)}${speedInfo(n)}<p class="mute">📱＝英単語アプリに出てくる語（灰色＝これから習う語、緑＝単語アプリで覚えた語）。</p><p class="mute">分からない語は押すと意味と発音が出ます（押した語は後でクイズに出ます）。でも、まずは押さずに推測しながら最後まで読んでみよう。</p><div class="card" style="text-align:center"><div class="mute">英文 約 ${n} 語</div><div style="font-size:20px;font-weight:700;margin:4px 0">目標タイム ${fmt(tg)}</div><div class="mute" style="font-size:13px">ボタンを押すと英文が出て、タイマーが始まります。</div><button class="btn" data-a="rstart">▶ 読み始める</button></div></div>`);
+  }
+  render(top(`② 第${e.no}章を読む`)+`<div class="wrap"><div class="timer"><span>約 ${n} 語　<b>目標 ${fmt(tg)}</b></span><span id="tm">0:00</span></div><div class="tbar"><i id="tb"></i></div>${e.sk.do?`<div class="do sm">✏️ ${esc(e.sk.do)}</div>`:''}<p class="instr">${esc(e.intro)}</p>${inkBar()}<div class="pw" data-ink="1">${passHTML(e)}</div><button class="btn" data-a="rdone">■ 読み終わった → 問題へ</button><div style="height:140px"></div></div>`);
   mountAll();
-  clearInterval(tick);tick=setInterval(()=>{const el=$('#tm');if(!el)return clearInterval(tick);const s=Math.floor((Date.now()-S.prog.readStart)/1000);el.textContent=fmt(s);const b=$('#tb');if(b){b.style.width=Math.min(100,s/tg*100)+'%';b.style.background=s<=tg?'var(--g)':(s<=avgSec(n)?'var(--box)':'var(--ng)')}},500);
+  const upd=()=>{const el=$('#tm');if(!el)return clearInterval(tick);const s=Math.floor((Date.now()-S.prog.readStart)/1000);el.textContent=fmt(s);const b=$('#tb');if(b){b.style.width=Math.min(100,s/tg*100)+'%';b.style.background=s<=tg?'var(--g)':(s<=avgSec(n)?'var(--box)':'var(--ng)')}};
+  upd();tick=setInterval(upd,500);
 }
 function sheet(tokn,etw){
   const e=EP(S.prog?S.prog.ep:'e01');const r=lookup(e,tokn);document.querySelectorAll('.sheet').forEach(x=>x.remove());
@@ -600,6 +605,7 @@ document.addEventListener('click',ev=>{
   const A={home,shelf,rec:()=>recS(),use:()=>useS(),start:()=>{if(S.last===today()){newProg(nextEp().id,true,false);resume()}else mood()},m1:()=>mood2(0),m2:()=>mood2(1),
    go:resume,go2:()=>{const e=nextEp();newProg(e.id,$('#k1').checked,$('#k2').checked);resume()},resume,restart:()=>{const id=p.ep,re=p.re;newProg(id,true,p.skipW,re);resume()},
    rk:()=>{p.rev.ph='self';save();revS()},ru:()=>{p.rev.ph='mc';save();revS()},rok:()=>{revMark(true);p.rev.i++;p.rev.ph='ask';p.rev.o=null;save();revS()},rng:()=>{revMark(false);p.rev.i++;p.rev.ph='ask';p.rev.o=null;save();revS()},rnx:()=>{p.rev.i++;p.rev.ph='ask';p.rev.o=null;save();revS()},
+   rstart:()=>{p.readStart=Date.now();save();readS()},
    rdone:()=>{p.readSec=Math.round((Date.now()-p.readStart)/1000);clearInterval(tick);document.querySelectorAll('.sheet').forEach(x=>x.remove());nextStep()},
    shx:()=>document.querySelectorAll('.sheet').forEach(x=>x.remove()),
    mdl:()=>{S.model=S.model===false;save();quiz('q')},
